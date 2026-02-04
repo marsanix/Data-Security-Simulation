@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo Enkripsi - Infinite Learning</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #1e40af;
+            --success: #16a34a;
+            --warning: #ca8a04;
+            --danger: #dc2626;
+            --dark: #1e293b;
+            --light: #f8fafc;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, var(--dark) 0%, #0f172a 100%);
+            min-height: 100vh;
+            color: var(--light);
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 2rem;
+            background: linear-gradient(90deg, #60a5fa, #34d399);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .demo-section {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .demo-input {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            color: white;
+            font-size: 1rem;
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: var(--secondary);
+        }
+
+        .result-box {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            font-family: monospace;
+            word-break: break-all;
+        }
+
+        .label {
+            color: #94a3b8;
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .plaintext {
+            color: #34d399;
+        }
+
+        .ciphertext {
+            color: #f87171;
+        }
+
+        .flow-arrow {
+            color: #60a5fa;
+            text-align: center;
+            padding: 0.5rem;
+            font-size: 1.5rem;
+        }
+
+        .links {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+
+        .links a {
+            color: #60a5fa;
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border: 1px solid #60a5fa;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .links a:hover {
+            background: #60a5fa;
+            color: var(--dark);
+        }
+
+        #output {
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🔐 Demo Enkripsi Data</h1>
+
+        <div class="links">
+            <a href="/">← Home</a>
+            <a href="/demo/encryption">Database Encryption</a>
+            <a href="/demo/transit">In-Transit</a>
+            <a href="/demo/at-rest">At-Rest</a>
+            <a href="/demo/full-flow">Full Flow</a>
+            <a href="/demo/compare">Compare Views</a>
+        </div>
+
+        <div class="demo-section">
+            <div class="section-title">💾 Database Encryption Demo (AES-256-GCM)</div>
+            <div class="demo-input">
+                <input type="text" id="plaintext" placeholder="Masukkan teks untuk dienkripsi..."
+                    value="Budi Santoso - budi@infinite-learning.id">
+                <button onclick="testEncryption()">Encrypt</button>
+            </div>
+
+            <div class="label">Plaintext (Input):</div>
+            <div class="result-box plaintext" id="result-plain">-</div>
+
+            <div class="flow-arrow">▼ AES-256-GCM Encryption ▼</div>
+
+            <div class="label">Ciphertext (Stored in MySQL):</div>
+            <div class="result-box ciphertext" id="result-cipher">-</div>
+
+            <div class="flow-arrow">▼ AES-256-GCM Decryption ▼</div>
+
+            <div class="label">Decrypted (Application View):</div>
+            <div class="result-box plaintext" id="result-decrypt">-</div>
+        </div>
+
+        <div class="demo-section">
+            <div class="section-title">📡 API Demo Endpoints</div>
+            <div class="links">
+                <a href="/api/students" target="_blank">📋 Students (Decrypted)</a>
+                <a href="/api/students/raw" target="_blank">🔒 Students (Encrypted)</a>
+                <a href="/api/activities" target="_blank">📅 Activities</a>
+            </div>
+
+            <div class="label">API Response:</div>
+            <div class="result-box" id="output">Click any link above to test...</div>
+        </div>
+    </div>
+
+    <script>
+        async function testEncryption() {
+            const text = document.getElementById('plaintext').value;
+            document.getElementById('result-plain').textContent = text;
+
+            try {
+                const response = await fetch('/demo/encryption?text=' + encodeURIComponent(text));
+                const data = await response.json();
+
+                document.getElementById('result-cipher').textContent = data.process['2_encrypted'];
+                document.getElementById('result-decrypt').textContent = data.process['3_decrypted'];
+            } catch (error) {
+                document.getElementById('result-cipher').textContent = 'Error: ' + error.message;
+            }
+        }
+
+        // Load initial demo
+        testEncryption();
+    </script>
+</body>
+
+</html>

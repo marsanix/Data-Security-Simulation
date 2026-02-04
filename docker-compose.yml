@@ -1,0 +1,69 @@
+version: '3.8'
+
+services:
+  # ============================================
+  # NGINX - In-Transit Encryption (TLS/HTTPS)
+  # ============================================
+  nginx:
+    build: ./nginx
+    container_name: il-nginx
+    ports:
+      - "443:443"
+      - "80:80"
+    depends_on:
+      - flask-app
+    networks:
+      - il-network
+    restart: unless-stopped
+
+  # ============================================
+  # FLASK - Database Encryption Layer (AES-256)
+  # ============================================
+  flask-app:
+    build: ./flask-app
+    container_name: il-flask
+    environment:
+      - FLASK_ENV=development
+      - MYSQL_HOST=mysql
+      - MYSQL_USER=il_user
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-SecurePass123!}
+      - MYSQL_DATABASE=infinite_learning
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:-}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - il-network
+    restart: unless-stopped
+
+  # ============================================
+  # MYSQL - At-Rest Encryption (Encrypted Volume)
+  # ============================================
+  mysql:
+    build: ./mysql
+    container_name: il-mysql
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-RootSecure123!}
+      - MYSQL_DATABASE=infinite_learning
+      - MYSQL_USER=il_user
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-SecurePass123!}
+    volumes:
+      - mysql_encrypted_data:/var/lib/mysql
+    networks:
+      - il-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-RootSecure123!}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+networks:
+  il-network:
+    driver: bridge
+
+volumes:
+  # Simulates At-Rest Encryption
+  # In production, use encrypted filesystem (LUKS/VeraCrypt on host)
+  mysql_encrypted_data:
+    driver: local
